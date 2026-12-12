@@ -20,14 +20,23 @@ iframe{border:0;width:100%;height:100%;display:block;background:#f4f5f7}
 <iframe src="https://script.google.com/macros/s/AKfycbx_fcw2HtUOS7MTSYEhlgdtHzw0DgA_XEwH1AV5JRqZlVB3ji8uqK_5PszCOZhQ7JGE/exec" allow="camera"></iframe>
 <script>
 // Guarda o PIN do app aqui (o iPhone apaga o que fica dentro do quadro do Google).
+// Fica em dois lugares: na memória da página e no próprio endereço (#k=...),
+// para que o ícone da tela inicial já leve o PIN mesmo se o iPhone apagar a memória.
+function pinFromUrl() { var m = location.hash.match(/k=(\d+)/); return m ? m[1] : ''; }
+function savePin(p) {
+  try { localStorage.setItem('fk_pin', p); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + (p ? '#k=' + p : '')); } catch (e) {}
+}
+var stored = ''; try { stored = localStorage.getItem('fk_pin') || ''; } catch (e) {}
+if (!stored && pinFromUrl()) { try { localStorage.setItem('fk_pin', pinFromUrl()); } catch (e) {} }
+if (stored && !pinFromUrl()) savePin(stored);
 window.addEventListener('message', function (ev) {
   if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(ev.origin) || !ev.data) return;
-  var d = ev.data;
-  try {
-    if (d.fk === 'getPin') ev.source.postMessage({ fk: 'pin', pin: localStorage.getItem('fk_pin') || '' }, ev.origin);
-    else if (d.fk === 'setPin') localStorage.setItem('fk_pin', String(d.pin || ''));
-    else if (d.fk === 'clearPin') localStorage.removeItem('fk_pin');
-  } catch (e) {}
+  var d = ev.data, p = '';
+  try { p = localStorage.getItem('fk_pin') || ''; } catch (e) {}
+  if (d.fk === 'getPin') ev.source.postMessage({ fk: 'pin', pin: p || pinFromUrl() }, ev.origin);
+  else if (d.fk === 'setPin') savePin(String(d.pin || ''));
+  else if (d.fk === 'clearPin') savePin('');
 });
 </script>
 </body></html>
